@@ -1,0 +1,56 @@
+name: Deploy
+run-name: Deploy ${{ inputs.xofo_deployment }} to ${{ inputs.environment }}
+on:
+  workflow_dispatch:
+    inputs:
+      environment: { required: true, type: string }
+      sha: { required: true, type: string }
+      xofo_deployment: { required: true, type: string }
+permissions:
+  contents: write
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      SHA: ${{ inputs.sha }}
+      DEPLOYMENT: ${{ inputs.xofo_deployment }}
+    steps:
+      - name: Check the environment
+        run: |
+          case "$ENVIRONMENT" in qa|staging|production) ;; *) echo "Unknown environment: $ENVIRONMENT"; exit 1 ;; esac
+      - name: Check out the commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
+          path: app
+      - name: Check out the site
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+      - name: Publish
+        run: |
+          rm -rf "site/$ENVIRONMENT"
+          mkdir -p "site/$ENVIRONMENT"
+          cp -R app/public/. "site/$ENVIRONMENT/"
+          printf '{"environment":"%s","commit":"%s","deployment":"%s","deployedAt":"%s"}\n' \
+            "$ENVIRONMENT" "$SHA" "$DEPLOYMENT" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "site/$ENVIRONMENT/version.json"
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Deploy $DEPLOYMENT ($SHA) to $ENVIRONMENT"
+          git push
+      - name: Wait for GitHub Pages
+        run: |
+          url="https://xofo-test.github.io/xofo-cicd-test-2/$ENVIRONMENT/version.json"
+          for attempt in $(seq 1 40); do
+            if curl -fsS "$url?t=$(date +%s)" | grep -q "\"commit\":\"$SHA\""; then echo "Live at $url"; exit 0; fi
+            sleep 10
+          done
+          echo "GitHub Pages did not publish $SHA within 400 seconds"
+          exit 1

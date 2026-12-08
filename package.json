@@ -1,0 +1,9 @@
+{
+  "name": "xofo-cicd-test-2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "node scripts/serve.mjs"
+  }
+}

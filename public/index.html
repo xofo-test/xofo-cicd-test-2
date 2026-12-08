@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>XOFO CI/CD test</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 48px auto; max-width: 640px; padding: 0 24px; color: #1f2937; }
+      h1 { font-size: 24px; }
+      dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; font-size: 14px; }
+      dt { color: #6b7280; }
+      code { font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <h1 id="greeting">Hello!</h1>
+    <p>A throwaway app for trying XOFO's CI/CD.</p>
+    <dl>
+      <dt>Environment</dt><dd id="environment">–</dd>
+      <dt>Commit</dt><dd><code id="commit">–</code></dd>
+      <dt>Deployment</dt><dd id="deployment">–</dd>
+      <dt>Deployed at</dt><dd id="deployedAt">–</dd>
+    </dl>
+    <script type="module">
+      import { greeting } from './greeting.js';
+      document.getElementById('greeting').textContent = greeting('');
+      fetch(`./version.json?t=${Date.now()}`)
+        .then((answer) => answer.json())
+        .then((version) => {
+          for (const key of ['environment', 'commit', 'deployment', 'deployedAt']) document.getElementById(key).textContent = version[key] ?? '–';
+        })
+        .catch(() => {});
+    </script>
+  </body>
+</html>

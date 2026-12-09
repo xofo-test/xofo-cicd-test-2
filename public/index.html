@@ -23,7 +23,8 @@
     </dl>
     <script type="module">
       import { greeting } from './greeting.js';
-      document.getElementById('greeting').textContent = greeting('');
+      const name = new URLSearchParams(window.location.search).get('name');
+      document.getElementById('greeting').textContent = greeting(name);
       fetch(`./version.json?t=${Date.now()}`)
         .then((answer) => answer.json())
         .then((version) => {
